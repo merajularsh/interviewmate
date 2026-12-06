@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}AI Mock Interviews{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">For students &amp; freshers</p>
+  <h1>Practice interviews with an AI that adapts to you.</h1>
+  <p class="lead">Pick a role, answer one question at a time, and get an honest score with clear feedback on what to improve.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{% url 'signup' %}">Start practising, it's free</a>
+    <a class="btn btn-ghost" href="{% url 'login' %}">I have an account</a>
+  </div>
+</section>
+
+<section class="features">
+  <div class="card">
+    <h3>5 roles</h3>
+    <p>Python, Web (Django/React), Data Analyst, SQL &amp; Databases, and HR / Behavioral.</p>
+  </div>
+  <div class="card">
+    <h3>Adaptive questions</h3>
+    <p>A weak answer gets a simpler follow-up. A strong one goes deeper, just like a real interviewer.</p>
+  </div>
+  <div class="card">
+    <h3>Detailed report</h3>
+    <p>A score out of 10, feedback on every answer, and your weak topics tracked over time.</p>
+  </div>
+</section>
+{% endblock %}

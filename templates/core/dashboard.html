@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Hi {{ user.first_name|default:"there" }} 👋</h1>
+  <p class="muted">Your interviews, scores and weak topics will show up here.</p>
+</div>
+<div class="card empty">
+  <h3>No interviews yet</h3>
+  <p class="muted">Mock interviews are coming in the next update.</p>
+</div>
+{% endblock %}
