@@ -179,3 +179,19 @@ h3 { font-size: 1.1rem; }
 @media (max-width: 600px) {
   .report-head { flex-direction: column; text-align: center; }
 }
+
+/* ---------- Dashboard ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.stat { padding: 18px 20px; }
+.stat-value { display: block; font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
+.stat-value small { font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+.stat-change { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.stat-change.up { color: var(--success); }
+.stat-change.down { color: var(--danger); }
+.dash-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.chart-box { position: relative; height: 290px; }
+.bars { list-style: none; margin: 8px 0 0; padding: 0; }
+.bars li { margin-bottom: 14px; }
+.bar-track { height: 8px; background: var(--bg); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+@media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }

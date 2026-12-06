@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load interview_tags %}
+{% load static interview_tags %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="page-head row-between">
@@ -12,6 +12,47 @@
   {% endif %}
 </div>
 
+{% if stats.completed_count %}
+  <div class="stats">
+    <div class="card stat"><span class="label">Interviews done</span><span class="stat-value">{{ stats.completed_count }}</span></div>
+    <div class="card stat"><span class="label">Average score</span><span class="stat-value">{{ stats.average }}<small>/10</small></span></div>
+    <div class="card stat"><span class="label">Best score</span><span class="stat-value">{{ stats.best }}<small>/10</small></span></div>
+    <div class="card stat">
+      <span class="label">Latest score</span>
+      <span class="stat-value">{{ stats.latest }}<small>/10</small></span>
+      {% if stats.change is not None %}
+        <span class="stat-change {% if stats.change > 0 %}up{% elif stats.change < 0 %}down{% endif %}">
+          {% if stats.change > 0 %}▲ +{{ stats.change }}{% elif stats.change < 0 %}▼ {{ stats.change }}{% else %}No change{% endif %} vs last
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="card">
+      <h3>Score over time</h3>
+      {% if stats.completed_count < 2 %}<p class="muted small">Finish one more interview to see your trend.</p>{% endif %}
+      <div class="chart-box"><canvas id="scoreChart" aria-label="Line chart of your interview scores over time" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Most common weak topics</h3>
+      {% if stats.weak_topics %}
+        <ul class="bars">
+          {% for t in stats.weak_topics %}
+            <li>
+              <div class="row-between small"><span>{{ t.name }}</span><span class="muted">{{ t.count }} interview{{ t.count|pluralize }}</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width: {{ t.percent }}%"></div></div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No weak topics yet. Great job!</p>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<h2 class="section-title">All interviews</h2>
 {% if interviews %}
   <div class="card no-pad">
     <table class="table">
@@ -41,5 +82,54 @@
     <p class="muted">Start your first mock interview. It takes about 10 minutes.</p>
     <a class="btn btn-primary" href="{% url 'new_interview' %}">Start an interview</a>
   </div>
+{% endif %}
+
+{% if stats.completed_count %}
+  {{ stats.chart|json_script:"chart-data" }}
+  <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+  <script>
+    (function () {
+      var data = JSON.parse(document.getElementById("chart-data").textContent);
+      var indigo = "#4f46e5";
+      new Chart(document.getElementById("scoreChart"), {
+        type: "line",
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: "Score",
+            data: data.scores,
+            borderColor: indigo,
+            backgroundColor: indigo,
+            borderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            tension: 0.25
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#1c1d29",
+              padding: 10,
+              displayColors: false,
+              callbacks: {
+                title: function (items) { return data.roles[items[0].dataIndex]; },
+                label: function (item) { return item.label + ": " + item.formattedValue + "/10"; }
+              }
+            }
+          },
+          scales: {
+            y: { min: 0, max: 10, ticks: { stepSize: 2, color: "#6b6e80" }, grid: { color: "#eef0f4" }, border: { display: false } },
+            x: { ticks: { color: "#6b6e80", maxRotation: 0, autoSkip: true }, grid: { display: false } }
+          }
+        }
+      });
+    })();
+  </script>
 {% endif %}
 {% endblock %}

@@ -162,3 +162,39 @@ class RealAIMockedTests(Base):
             response, interview = self.start()
         self.assertIsNone(interview)
         self.assertContains(response, "missing API key")
+
+
+class DashboardStatsTests(Base):
+    def make(self, score, topics, minutes):
+        from datetime import timedelta
+        from django.utils import timezone
+        when = timezone.now() - timedelta(minutes=minutes)
+        return Interview.objects.create(
+            user=self.user, role="sql", level="fresher", status="completed",
+            overall_score=score, weak_topics=topics, created_at=when, completed_at=when,
+        )
+
+    def test_stats_and_weak_topics(self):
+        from .stats import dashboard_stats
+        self.make(4.0, ["Joins", "Indexes"], 30)
+        self.make(6.0, ["joins "], 20)
+        self.make(7.5, ["Normalization"], 10)
+        stats = dashboard_stats(self.user)
+        self.assertEqual(stats["completed_count"], 3)
+        self.assertEqual(stats["average"], 5.8)
+        self.assertEqual(stats["best"], 7.5)
+        self.assertEqual(stats["change"], 1.5)
+        self.assertEqual(stats["chart"]["scores"], [4.0, 6.0, 7.5])
+        self.assertEqual(stats["weak_topics"][0], {"name": "Joins", "count": 2, "percent": 100})
+
+    def test_dashboard_page_shows_chart(self):
+        self.make(6.0, ["Joins"], 5)
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, "scoreChart")
+        self.assertContains(page, "Most common weak topics")
+
+    def test_other_users_data_not_counted(self):
+        from .stats import dashboard_stats
+        other = User.objects.create_user(email="o@o.com", password="a-Strong-pass-123")
+        Interview.objects.create(user=other, role="sql", level="fresher", status="completed", overall_score=9)
+        self.assertEqual(dashboard_stats(self.user)["completed_count"], 0)
