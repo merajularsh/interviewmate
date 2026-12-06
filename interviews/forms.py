@@ -7,6 +7,13 @@ from .models import Interview
 class StartInterviewForm(forms.Form):
     role = forms.ChoiceField(choices=Interview.Role.choices, widget=forms.RadioSelect)
     level = forms.ChoiceField(choices=Interview.Level.choices, widget=forms.RadioSelect, initial="fresher")
+    style = forms.ChoiceField(
+        choices=Interview.Style.choices,
+        widget=forms.RadioSelect,
+        initial="mixed",
+        label="Question style",
+        help_text="HR / Behavioral is always theory.",
+    )
     num_questions = forms.TypedChoiceField(
         choices=[(5, "5 questions (~10 min)"), (10, "10 questions (~20 min)")],
         coerce=int,

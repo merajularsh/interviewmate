@@ -195,3 +195,17 @@ h3 { font-size: 1.1rem; }
 .bar-track { height: 8px; background: var(--bg); border-radius: 99px; margin-top: 6px; overflow: hidden; }
 .bar-fill { height: 100%; background: var(--primary); border-radius: 99px; }
 @media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Code questions ---------- */
+.code, .mono, textarea.code-input {
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.9rem;
+  tab-size: 4;
+}
+pre.code {
+  background: #1c1d29; color: #e7e8f2; padding: 14px 16px; border-radius: 10px;
+  overflow-x: auto; margin: -4px 0 18px; line-height: 1.5; white-space: pre;
+}
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tag-code { background: #1c1d29; }
+.help { margin: 6px 0 0; }

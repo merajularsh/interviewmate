@@ -26,6 +26,7 @@ def new_interview(request):
                 role=form.cleaned_data["role"],
                 level=form.cleaned_data["level"],
                 num_questions=form.cleaned_data["num_questions"],
+                style=form.cleaned_data["style"],
             )
             try:
                 first = ai.first_question(interview)
@@ -98,6 +99,15 @@ def interview_detail(request, pk):
                         return redirect("interview_detail", pk=interview.pk)
                     return redirect("interview_report", pk=interview.pk)
                 return redirect("interview_detail", pk=interview.pk)
+
+    if turn is not None and turn.kind != "concept":
+        # Code-style answer box: monospace font, Tab key adds spaces.
+        attrs = form.fields["answer"].widget.attrs
+        attrs["class"] = "code-input"
+        attrs["spellcheck"] = "false"
+        attrs["placeholder"] = (
+            "Write your code here..." if turn.kind == "coding" else "Write the exact output, then explain why..."
+        )
 
     answered = interview.answered_turns().count()
     return render(request, "interviews/interview.html", {

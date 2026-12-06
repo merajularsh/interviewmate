@@ -15,6 +15,11 @@ class Interview(models.Model):
         FRESHER = "fresher", "Fresher"
         JUNIOR = "junior", "1-2 years"
 
+    class Style(models.TextChoices):
+        MIXED = "mixed", "Mixed (theory + code)"
+        THEORY = "theory", "Theory only"
+        CODING = "coding", "Coding focus"
+
     class Status(models.TextChoices):
         IN_PROGRESS = "in_progress", "In progress"
         COMPLETED = "completed", "Completed"
@@ -23,6 +28,7 @@ class Interview(models.Model):
     role = models.CharField(max_length=20, choices=Role.choices)
     level = models.CharField(max_length=20, choices=Level.choices)
     num_questions = models.PositiveSmallIntegerField(default=5)
+    style = models.CharField(max_length=10, choices=Style.choices, default=Style.MIXED)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PROGRESS)
 
     # Filled in when the interview is finished.
@@ -48,6 +54,16 @@ class Interview(models.Model):
     def answered_turns(self):
         return self.turns.exclude(answer="")
 
+    def planned_kind(self, number):
+        """Which kind of question number `number` should be. Decided by code, not the AI."""
+        if self.role == self.Role.HR or self.style == self.Style.THEORY:
+            return Turn.Kind.CONCEPT
+        if self.style == self.Style.CODING:
+            pattern = [Turn.Kind.OUTPUT, Turn.Kind.CODING, Turn.Kind.CONCEPT]
+        else:  # mixed
+            pattern = [Turn.Kind.CONCEPT, Turn.Kind.OUTPUT, Turn.Kind.CONCEPT, Turn.Kind.CODING]
+        return pattern[(number - 1) % len(pattern)]
+
     def current_turn(self):
         """The question waiting for an answer, or None."""
         return self.turns.filter(answer="").order_by("number").first()
@@ -61,9 +77,16 @@ class Turn(models.Model):
         MEDIUM = "medium", "Medium"
         HARD = "hard", "Hard"
 
+    class Kind(models.TextChoices):
+        CONCEPT = "concept", "Theory"
+        OUTPUT = "output", "Predict the output"
+        CODING = "coding", "Write code"
+
     interview = models.ForeignKey(Interview, on_delete=models.CASCADE, related_name="turns")
     number = models.PositiveSmallIntegerField()
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.CONCEPT)
     question = models.TextField()
+    code = models.TextField(blank=True)  # code snippet shown with the question
     topic = models.CharField(max_length=80, blank=True)
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices, default=Difficulty.MEDIUM)
 
