@@ -1,0 +1,164 @@
+from types import SimpleNamespace
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from . import ai
+from .models import Interview, Turn
+
+User = get_user_model()
+
+SHORT = "No idea."
+LONG = " ".join(["detailed"] * 70)
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="a@b.com", password="a-Strong-pass-123", first_name="Arsh")
+        self.client.login(email="a@b.com", password="a-Strong-pass-123")
+
+    def start(self, role="python", n=5):
+        response = self.client.post(reverse("new_interview"), {"role": role, "level": "fresher", "num_questions": n})
+        return response, Interview.objects.order_by("-id").first()
+
+    def answer(self, interview, text):
+        return self.client.post(reverse("interview_detail", args=[interview.pk]), {"answer": text})
+
+
+@override_settings(FAKE_AI=True)
+class FakeFlowTests(Base):
+    def test_full_interview_flow(self):
+        response, interview = self.start(n=5)
+        self.assertRedirects(response, reverse("interview_detail", args=[interview.pk]))
+        self.assertEqual(interview.turns.count(), 1)
+
+        for i in range(4):
+            self.assertRedirects(self.answer(interview, LONG), reverse("interview_detail", args=[interview.pk]))
+        response = self.answer(interview, SHORT)
+        self.assertRedirects(response, reverse("interview_report", args=[interview.pk]))
+
+        interview.refresh_from_db()
+        self.assertTrue(interview.is_completed)
+        self.assertEqual(interview.turns.count(), 5)
+        self.assertEqual(interview.overall_score, round((9 * 4 + 2) / 5, 1))
+        page = self.client.get(reverse("interview_report", args=[interview.pk]))
+        self.assertContains(page, "Question by question")
+        self.assertContains(page, interview.weak_topics[0])
+
+    def test_weak_answer_gets_easier_question_on_same_topic(self):
+        _, interview = self.start()
+        first = interview.turns.get(number=1)
+        self.answer(interview, SHORT)
+        second = interview.turns.get(number=2)
+        self.assertEqual(second.topic, first.topic)
+        self.assertEqual(second.difficulty, "easy")
+
+    def test_strong_answer_gets_harder_question(self):
+        _, interview = self.start()
+        self.answer(interview, LONG)
+        self.assertEqual(interview.turns.get(number=2).difficulty, "hard")
+
+    def test_double_submit_does_not_duplicate(self):
+        _, interview = self.start()
+        turn = interview.turns.get(number=1)
+        self.answer(interview, LONG)
+        # Simulate a second request that read the same question before the first one saved.
+        with mock.patch.object(Interview, "current_turn", return_value=turn):
+            self.answer(interview, LONG)
+        self.assertEqual(interview.turns.count(), 2)
+
+    def test_empty_answer_is_rejected(self):
+        _, interview = self.start()
+        response = self.answer(interview, "   ")
+        self.assertContains(response, "Please type an answer")
+        self.assertEqual(interview.answered_turns().count(), 0)
+
+    def test_all_roles_start(self):
+        for role, _ in Interview.Role.choices:
+            response, interview = self.start(role=role)
+            self.assertEqual(interview.role, role)
+
+
+@override_settings(FAKE_AI=True, DAILY_INTERVIEW_LIMIT=2)
+class LimitAndPrivacyTests(Base):
+    def test_daily_limit(self):
+        self.start()
+        self.start()
+        response, _ = self.start()
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(Interview.objects.count(), 2)
+
+    def test_other_users_cannot_see_interview(self):
+        _, interview = self.start()
+        User.objects.create_user(email="x@y.com", password="a-Strong-pass-123")
+        self.client.login(email="x@y.com", password="a-Strong-pass-123")
+        self.assertEqual(self.client.get(reverse("interview_detail", args=[interview.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("interview_report", args=[interview.pk])).status_code, 404)
+
+    def test_pages_need_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("new_interview")).status_code, 302)
+
+
+@override_settings(FAKE_AI=True)
+class ErrorTests(Base):
+    def test_ai_error_keeps_answer_unsaved(self):
+        _, interview = self.start()
+        with mock.patch.object(ai, "evaluate_and_next", side_effect=ai.AIError("AI is busy.")):
+            response = self.answer(interview, "My answer text")
+        self.assertContains(response, "AI is busy.")
+        self.assertContains(response, "My answer text")  # still in the box
+        self.assertEqual(interview.answered_turns().count(), 0)
+
+    def test_report_failure_can_be_retried(self):
+        _, interview = self.start(n=5)
+        for _ in range(4):
+            self.answer(interview, LONG)
+        with mock.patch.object(ai, "final_report", side_effect=ai.AIError("AI is busy.")):
+            self.answer(interview, LONG)
+        interview.refresh_from_db()
+        self.assertFalse(interview.is_completed)
+        self.assertContains(self.client.get(reverse("interview_detail", args=[interview.pk])), "Get my report")
+
+        response = self.client.post(reverse("finish_interview", args=[interview.pk]))
+        self.assertRedirects(response, reverse("interview_report", args=[interview.pk]))
+        interview.refresh_from_db()
+        self.assertTrue(interview.is_completed)
+
+
+def fake_response(data):
+    return SimpleNamespace(content=[SimpleNamespace(type="tool_use", input=data)])
+
+
+@override_settings(FAKE_AI=False, ANTHROPIC_API_KEY="sk-fake-test-key")
+class RealAIMockedTests(Base):
+    """Tests the real Claude code path with a mocked client, so no money is spent."""
+
+    def test_real_path_uses_forced_tool_and_parses_json(self):
+        with mock.patch("anthropic.Anthropic") as client_cls:
+            create = client_cls.return_value.messages.create
+            create.return_value = fake_response({"question": "What is a list?", "topic": "Lists", "difficulty": "easy"})
+            _, interview = self.start()
+            self.assertEqual(interview.turns.get().question, "What is a list?")
+            kwargs = create.call_args.kwargs
+            self.assertEqual(kwargs["model"], "claude-haiku-4-5-20251001")
+            self.assertEqual(kwargs["tool_choice"], {"type": "tool", "name": "ask_question"})
+
+            create.return_value = fake_response({
+                "score": 15, "good_points": "g", "missing_points": "m", "ideal_answer": "i",
+                "next_question": {"question": "Next?", "topic": "Tuples", "difficulty": "weird"},
+            })
+            self.answer(interview, "A list is mutable.")
+            first = interview.turns.get(number=1)
+            self.assertEqual(first.score, 10)  # clamped to 0-10
+            second = interview.turns.get(number=2)
+            self.assertEqual(second.difficulty, "medium")  # unknown value cleaned
+            self.assertIn("<answer>", create.call_args.kwargs["messages"][0]["content"])
+
+    def test_missing_key_shows_friendly_error(self):
+        with override_settings(ANTHROPIC_API_KEY=""):
+            response, interview = self.start()
+        self.assertIsNone(interview)
+        self.assertContains(response, "missing API key")

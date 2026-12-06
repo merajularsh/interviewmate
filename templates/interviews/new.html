@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}New interview{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Set up your interview</h1>
+  <p class="muted">{{ left }} interview{{ left|pluralize }} left today.</p>
+  <form method="post" class="card" data-loading>
+    {% csrf_token %}
+    {% for field in form %}
+      <fieldset class="choice-group">
+        <legend>{{ field.label }}</legend>
+        <div class="choices">
+          {% for radio in field %}
+            <label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+          {% endfor %}
+        </div>
+        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-block" {% if left <= 0 %}disabled{% endif %} data-loading-text="Preparing your first question...">Start interview</button>
+  </form>
+</div>
+{% include "interviews/loading_script.html" %}
+{% endblock %}

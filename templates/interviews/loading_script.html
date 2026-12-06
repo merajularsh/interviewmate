@@ -1,0 +1,16 @@
+<script>
+  // Disable the button while the AI is thinking, so it can't be clicked twice.
+  document.querySelectorAll("form[data-loading]").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var btn = form.querySelector("button[type=submit]");
+      if (btn) { btn.disabled = true; btn.textContent = btn.dataset.loadingText || "Please wait..."; }
+    });
+  });
+  // Live character counter for answer boxes.
+  document.querySelectorAll("textarea[maxlength]").forEach(function (box) {
+    var counter = document.getElementById("char-count");
+    if (!counter) return;
+    var update = function () { counter.textContent = box.value.length + " / " + box.maxLength; };
+    box.addEventListener("input", update); update();
+  });
+</script>

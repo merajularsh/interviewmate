@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load interview_tags %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<div class="narrow">
+  <p class="small muted"><a href="{% url 'dashboard' %}">&larr; Dashboard</a></p>
+  <div class="card report-head">
+    <div class="big-score {{ interview.overall_score|score_class }}">
+      <span>{{ interview.overall_score }}</span><small>/10</small>
+    </div>
+    <div>
+      <h1>{{ interview.get_role_display }}</h1>
+      <p class="muted small">{{ interview.get_level_display }} · {{ interview.num_questions }} questions · {{ interview.completed_at|date:"d M Y" }}</p>
+      <p>{{ interview.summary }}</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>✅ Strengths</h3>
+      <ul>{% for s in interview.strengths %}<li>{{ s }}</li>{% empty %}<li class="muted">None noted.</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <h3>🎯 To improve</h3>
+      <ul>{% for s in interview.improvements %}<li>{{ s }}</li>{% empty %}<li class="muted">None noted.</li>{% endfor %}</ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📚 Weak topics to study</h3>
+    {% if interview.weak_topics %}
+      <div class="chips">{% for t in interview.weak_topics %}<span class="chip">{{ t }}</span>{% endfor %}</div>
+    {% else %}
+      <p class="muted">No weak topics this time. Nice work!</p>
+    {% endif %}
+  </div>
+
+  <h2 class="section-title">Question by question</h2>
+  {% for t in turns %}
+    <div class="card turn">
+      <div class="row-between">
+        <div class="question-meta">
+          <span class="tag">Q{{ t.number }}</span>
+          {% if t.topic %}<span class="tag tag-soft">{{ t.topic }}</span>{% endif %}
+          <span class="tag tag-soft">{{ t.get_difficulty_display }}</span>
+        </div>
+        <span class="score-pill {{ t.score|score_class }}">{{ t.score }}/10</span>
+      </div>
+      <p class="question">{{ t.question }}</p>
+      <div class="answer-box"><span class="label">Your answer</span>{{ t.answer|linebreaksbr }}</div>
+      <dl class="feedback">
+        <dt>What was good</dt><dd>{{ t.good_points|default:"-" }}</dd>
+        <dt>What was missing</dt><dd>{{ t.missing_points|default:"-" }}</dd>
+        <dt>A strong answer would include</dt><dd>{{ t.ideal_answer|default:"-" }}</dd>
+      </dl>
+    </div>
+  {% endfor %}
+
+  <div class="center"><a class="btn btn-primary" href="{% url 'new_interview' %}">Practise again</a></div>
+</div>
+{% endblock %}

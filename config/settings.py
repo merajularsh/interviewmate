@@ -6,6 +6,7 @@ Locally they are read from a .env file (see .env.example).
 Online they come from the host's settings page.
 """
 import os
+import warnings
 from pathlib import Path
 
 import dj_database_url
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
     # Our apps
     "accounts",
     "core",
+    "interviews",
 ]
 
 MIDDLEWARE = [
@@ -110,6 +112,8 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Harmless WhiteNoise warning when collectstatic has not been run locally.
+warnings.filterwarnings("ignore", message="No directory at", module="whitenoise.base")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
@@ -128,3 +132,12 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# ---------- InterviewMate settings ----------
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
+# FAKE_AI=True means no real API calls (free testing). Set FAKE_AI=False to use Claude.
+FAKE_AI = env_bool("FAKE_AI", True)
+# Cost protection
+DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))
+MAX_ANSWER_CHARS = 2000
