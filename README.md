@@ -13,13 +13,19 @@ Built for students and freshers preparing for campus placements, with **Python, 
 - **Accounts:** sign up, log in and log out with email and password. Every interview is saved to your own account.
 - **5 interview tracks:** Python Developer, Web Developer (Django/React), Data Analyst, SQL & Databases, HR / Behavioral.
 - **2 levels:** Fresher or 1-2 years. **2 lengths:** 5 or 10 questions.
+- **3 question kinds**, like real placement rounds:
+  - **Theory:** "What is a decorator?"
+  - **Predict the output:** a code snippet, "what does this print, and why?"
+  - **Write code:** "Write a function that…" or "Write a SQL query that…"
+- **3 question styles:** Mixed (theory + code), Theory only, or Coding focus. HR is always theory.
+- **Code-friendly answer box:** monospace font, Tab adds 4 spaces, and Enter keeps your indentation.
 - **Adaptive questions:** one question at a time, like a real interviewer.
   - Weak answer (0-4) → a simpler follow-up on the same topic
   - OK answer (5-7) → a new topic at the same difficulty
   - Strong answer (8-10) → a harder or deeper question
 - **Detailed report:** overall score out of 10, a score for every answer, what was good, what was missing, what a strong answer would include, strengths, things to improve, and weak topics.
 - **Dashboard:** your stats, a chart of scores over time, and your most common weak topics across all interviews.
-- **Cost protection:** 5 interviews per user per day, a 2,000-character answer limit, small `max_tokens` and a cheap, fast model.
+- **Cost protection:** 5 interviews per user per day, a 3,000-character answer limit, small `max_tokens` and a cheap, fast model.
 - **Free test mode:** `FAKE_AI=True` runs the whole app with a built-in question bank and makes no API calls.
 
 | Start screen | Answering a question |
@@ -37,7 +43,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
 | Database | SQLite locally, PostgreSQL (Neon) in production via `DATABASE_URL` |
 | Frontend | Django templates, plain CSS, Chart.js (served locally, no CDN) |
 | Static files | WhiteNoise |
-| Tests | Django test runner, with 25 tests including a mocked Claude client |
+| Tests | Django test runner, with 30 tests including a mocked Claude client |
 
 ---
 
@@ -52,8 +58,8 @@ Browser ──> Django views ──> ai.py ──> Claude API  (or fake_ai.py wh
 **Data model**
 
 - `User`: a custom user model that logs in with email (no username).
-- `Interview`: role, level, number of questions, status, overall score, summary, strengths, improvements and weak topics (JSON lists).
-- `Turn`: one question and its answer: question, topic, difficulty, answer, score, good points, missing points and the ideal answer.
+- `Interview`: role, level, style, number of questions, status, overall score, summary, strengths, improvements and weak topics (JSON lists).
+- `Turn`: one question and its answer: kind (theory/output/coding), question, code snippet, topic, difficulty, answer, score, good points, missing points and the ideal answer.
 
 **AI calls per interview** (only `N + 1` calls for `N` questions):
 
@@ -62,6 +68,10 @@ Browser ──> Django views ──> ai.py ──> Claude API  (or fake_ai.py wh
 3. `final_report()`: summary, strengths, improvements and weak topics.
 
 **Reliable JSON:** each call gives Claude a tool with a JSON schema and forces it to use that tool (`tool_choice`). The reply is always structured data, so there's no fragile text parsing. Values are still validated: scores are clamped to 0-10, and unknown difficulties fall back to "medium".
+
+**Question kinds are planned by code, not by the AI.** `Interview.planned_kind()` decides whether question N is theory, output or coding (for example Mixed = theory, output, theory, coding, …). The AI only writes the question. This keeps every interview balanced and makes the behaviour testable.
+
+**Code answers are reviewed, not executed.** Claude reads the code and judges correctness, logic and edge cases, ignoring tiny syntax slips. Running users' code on the server would be a security risk, so it would need a separate sandbox (see the roadmap).
 
 **The overall score** is calculated in Python as the average of the per-answer scores. It isn't invented by the AI, so it's consistent and explainable.
 
@@ -144,6 +154,7 @@ static/        CSS and Chart.js
 - 🎤 Answer by voice (speech-to-text)
 - 📄 Upload a resume so the AI asks about your own projects
 - ⏱️ An answer timer, like a real interview
+- ▶️ Run code answers against test cases in a secure sandbox
 
 ---
 

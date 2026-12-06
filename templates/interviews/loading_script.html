@@ -14,3 +14,27 @@
     box.addEventListener("input", update); update();
   });
 </script>
+<script>
+  // In code answers: Tab inserts 4 spaces, and Enter keeps the current line's indentation.
+  document.querySelectorAll("textarea.code-input").forEach(function (box) {
+    var insert = function (text) {
+      var start = box.selectionStart, end = box.selectionEnd;
+      box.value = box.value.slice(0, start) + text + box.value.slice(end);
+      box.selectionStart = box.selectionEnd = start + text.length;
+      box.dispatchEvent(new Event("input"));
+    };
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Tab" && !e.shiftKey) {
+        e.preventDefault();
+        insert("    ");
+      } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        var lineStart = box.value.lastIndexOf("\n", box.selectionStart - 1) + 1;
+        var line = box.value.slice(lineStart, box.selectionStart);
+        var indent = line.match(/^ */)[0];
+        if (/:\s*$/.test(line) || /\{\s*$/.test(line)) indent += "    ";  // after "if x:" or "{"
+        e.preventDefault();
+        insert("\n" + indent);
+      }
+    });
+  });
+</script>

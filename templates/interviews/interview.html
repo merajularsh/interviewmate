@@ -12,16 +12,25 @@
     <div class="card question-card">
       <div class="question-meta">
         <span class="tag">Question {{ turn.number }}</span>
+        {% if turn.kind != "concept" %}<span class="tag tag-code">{{ turn.get_kind_display }}</span>{% endif %}
         {% if turn.topic %}<span class="tag tag-soft">{{ turn.topic }}</span>{% endif %}
         <span class="tag tag-soft">{{ turn.get_difficulty_display }}</span>
       </div>
       <p class="question">{{ turn.question }}</p>
+      {% if turn.code %}<pre class="code">{{ turn.code }}</pre>{% endif %}
 
       <form method="post" data-loading>
         {% csrf_token %}
         <div class="field">
           {{ form.answer }}
-          <div class="row-between small muted"><span>Tip: explain your thinking and give an example.</span><span id="char-count"></span></div>
+          <div class="row-between small muted">
+            <span>
+              {% if turn.kind == "coding" %}Tip: write the code, then add one line on how it works. The Tab key adds 4 spaces.
+              {% elif turn.kind == "output" %}Tip: write the exact output, then explain why.
+              {% else %}Tip: explain your thinking and give an example.{% endif %}
+            </span>
+            <span id="char-count"></span>
+          </div>
           {% for error in form.answer.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
         </div>
         <button type="submit" class="btn btn-primary" data-loading-text="{% if turn.number >= interview.num_questions %}Writing your report...{% else %}Interviewer is thinking...{% endif %}">

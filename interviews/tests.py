@@ -19,8 +19,10 @@ class Base(TestCase):
         self.user = User.objects.create_user(email="a@b.com", password="a-Strong-pass-123", first_name="Arsh")
         self.client.login(email="a@b.com", password="a-Strong-pass-123")
 
-    def start(self, role="python", n=5):
-        response = self.client.post(reverse("new_interview"), {"role": role, "level": "fresher", "num_questions": n})
+    def start(self, role="python", n=5, style="mixed"):
+        response = self.client.post(
+            reverse("new_interview"), {"role": role, "level": "fresher", "num_questions": n, "style": style}
+        )
         return response, Interview.objects.order_by("-id").first()
 
     def answer(self, interview, text):
@@ -48,7 +50,7 @@ class FakeFlowTests(Base):
         self.assertContains(page, interview.weak_topics[0])
 
     def test_weak_answer_gets_easier_question_on_same_topic(self):
-        _, interview = self.start()
+        _, interview = self.start(style="theory")
         first = interview.turns.get(number=1)
         self.answer(interview, SHORT)
         second = interview.turns.get(number=2)
@@ -56,7 +58,7 @@ class FakeFlowTests(Base):
         self.assertEqual(second.difficulty, "easy")
 
     def test_strong_answer_gets_harder_question(self):
-        _, interview = self.start()
+        _, interview = self.start(style="theory")
         self.answer(interview, LONG)
         self.assertEqual(interview.turns.get(number=2).difficulty, "hard")
 
@@ -74,6 +76,48 @@ class FakeFlowTests(Base):
         response = self.answer(interview, "   ")
         self.assertContains(response, "Please type an answer")
         self.assertEqual(interview.answered_turns().count(), 0)
+
+    def test_mixed_style_has_output_and_coding_questions(self):
+        _, interview = self.start(role="python", n=5, style="mixed")
+        for _ in range(4):
+            self.answer(interview, LONG)
+        kinds = list(interview.turns.values_list("kind", flat=True))
+        self.assertEqual(kinds, ["concept", "output", "concept", "coding", "concept"])
+        output_turn = interview.turns.get(number=2)
+        self.assertTrue(output_turn.code)
+        self.assertNotContains(self.client.get(reverse("interview_detail", args=[interview.pk])), 'class="code-input"')
+
+    def test_output_question_shows_code_block_and_code_input(self):
+        _, interview = self.start(role="sql", style="coding")
+        turn = interview.turns.get()
+        self.assertEqual(turn.kind, "output")
+        page = self.client.get(reverse("interview_detail", args=[interview.pk]))
+        self.assertContains(page, '<pre class="code">')
+        self.assertContains(page, 'class="code-input"')
+        self.assertContains(page, "Predict the output")
+
+    def test_theory_style_has_no_code(self):
+        _, interview = self.start(style="theory")
+        for _ in range(4):
+            self.answer(interview, LONG)
+        self.assertFalse(interview.turns.exclude(kind="concept").exists())
+        self.assertFalse(interview.turns.exclude(code="").exists())
+
+    def test_hr_is_always_theory(self):
+        _, interview = self.start(role="hr", style="coding")
+        self.answer(interview, LONG)
+        self.assertFalse(interview.turns.exclude(kind="concept").exists())
+
+    def test_every_role_and_style_runs_to_the_end(self):
+        for role, _ in Interview.Role.choices:
+            for style, _ in Interview.Style.choices:
+                with self.settings(DAILY_INTERVIEW_LIMIT=1000):
+                    _, interview = self.start(role=role, n=10, style=style)
+                    for text in [SHORT, LONG, SHORT, SHORT, LONG, LONG, SHORT, LONG, SHORT, LONG]:
+                        self.answer(interview, text)
+                interview.refresh_from_db()
+                self.assertTrue(interview.is_completed, f"{role}/{style}")
+                self.assertEqual(interview.turns.count(), 10)
 
     def test_all_roles_start(self):
         for role, _ in Interview.Role.choices:
@@ -139,22 +183,30 @@ class RealAIMockedTests(Base):
     def test_real_path_uses_forced_tool_and_parses_json(self):
         with mock.patch("anthropic.Anthropic") as client_cls:
             create = client_cls.return_value.messages.create
-            create.return_value = fake_response({"question": "What is a list?", "topic": "Lists", "difficulty": "easy"})
+            create.return_value = fake_response(
+                {"question": "What is a list?", "code": "print(1)", "topic": "Lists", "difficulty": "easy"}
+            )
             _, interview = self.start()
-            self.assertEqual(interview.turns.get().question, "What is a list?")
+            first_turn = interview.turns.get()
+            self.assertEqual(first_turn.question, "What is a list?")
+            self.assertEqual(first_turn.kind, "concept")
+            self.assertEqual(first_turn.code, "")  # theory questions never keep code
             kwargs = create.call_args.kwargs
             self.assertEqual(kwargs["model"], "claude-haiku-4-5-20251001")
             self.assertEqual(kwargs["tool_choice"], {"type": "tool", "name": "ask_question"})
 
             create.return_value = fake_response({
                 "score": 15, "good_points": "g", "missing_points": "m", "ideal_answer": "i",
-                "next_question": {"question": "Next?", "topic": "Tuples", "difficulty": "weird"},
+                "next_question": {"question": "Next?", "code": "x = [1]\nprint(x)", "topic": "Tuples", "difficulty": "weird"},
             })
             self.answer(interview, "A list is mutable.")
             first = interview.turns.get(number=1)
             self.assertEqual(first.score, 10)  # clamped to 0-10
             second = interview.turns.get(number=2)
             self.assertEqual(second.difficulty, "medium")  # unknown value cleaned
+            self.assertEqual(second.kind, "output")  # mixed style: Q2 is an output question
+            self.assertEqual(second.code, "x = [1]\nprint(x)")
+            self.assertIn("'output' question", create.call_args.kwargs["messages"][0]["content"])
             self.assertIn("<answer>", create.call_args.kwargs["messages"][0]["content"])
 
     def test_missing_key_shows_friendly_error(self):

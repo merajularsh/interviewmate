@@ -41,17 +41,19 @@
       <div class="row-between">
         <div class="question-meta">
           <span class="tag">Q{{ t.number }}</span>
+          {% if t.kind != "concept" %}<span class="tag tag-code">{{ t.get_kind_display }}</span>{% endif %}
           {% if t.topic %}<span class="tag tag-soft">{{ t.topic }}</span>{% endif %}
           <span class="tag tag-soft">{{ t.get_difficulty_display }}</span>
         </div>
         <span class="score-pill {{ t.score|score_class }}">{{ t.score }}/10</span>
       </div>
       <p class="question">{{ t.question }}</p>
-      <div class="answer-box"><span class="label">Your answer</span>{{ t.answer|linebreaksbr }}</div>
+      {% if t.code %}<pre class="code">{{ t.code }}</pre>{% endif %}
+      <div class="answer-box"><span class="label">Your answer</span><div class="pre{% if t.kind != 'concept' %} mono{% endif %}">{{ t.answer }}</div></div>
       <dl class="feedback">
         <dt>What was good</dt><dd>{{ t.good_points|default:"-" }}</dd>
         <dt>What was missing</dt><dd>{{ t.missing_points|default:"-" }}</dd>
-        <dt>A strong answer would include</dt><dd>{{ t.ideal_answer|default:"-" }}</dd>
+        <dt>A strong answer would include</dt><dd class="pre">{{ t.ideal_answer|default:"-" }}</dd>
       </dl>
     </div>
   {% endfor %}

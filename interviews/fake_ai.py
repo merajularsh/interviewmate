@@ -7,11 +7,18 @@ It follows the same adaptive rules as the real AI:
   - score 8-10 -> harder question
 The "score" is based on how long the answer is, so you can test both paths:
 a one-line answer scores low, a detailed paragraph scores high.
+
+Question kinds: "concept" (theory), "output" (what does this code print?) and
+"coding" (write a function or query). The kind of each question is decided by
+Interview.planned_kind(), not by the AI.
+
+Each topic is: (topic name, easy, medium, hard).
+Each level is either "question text" or ("question text", "code snippet").
 """
 
 LEVELS = ["easy", "medium", "hard"]
 
-BANK = {
+CONCEPT = {
     "python": [
         ("Lists vs tuples", "What is a list in Python?", "What is the difference between a list and a tuple?", "When would you choose a tuple over a list for performance or safety? Explain why."),
         ("Decorators", "What is a function in Python?", "What is a decorator in Python?", "How would you write a decorator that takes its own arguments?"),
@@ -52,30 +59,104 @@ BANK = {
     ],
 }
 
+OUTPUT = {
+    "python": [
+        ("List references",
+         ("What does this code print?", "nums = [1, 2, 3]\nprint(nums[-1])"),
+         ("What does this code print, and why?", "a = [1, 2]\nb = a\nb.append(3)\nprint(a)"),
+         ("What does this code print, and why?", "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nprint(add(1))\nprint(add(2))")),
+        ("Strings and slicing",
+         ("What does this code print?", "word = \"python\"\nprint(word[0:3])"),
+         ("What does this code print, and why?", "s = \"hello\"\nprint(s[::-1])\nprint(s * 2)"),
+         ("What does this code print, and why?", "x = 10\ndef show():\n    print(x)\n    x = 5\nshow()")),
+    ],
+    "web": [
+        ("JavaScript types",
+         ("What does this JavaScript print?", "console.log(typeof \"5\");"),
+         ("What does this JavaScript print, and why?", "console.log(\"5\" + 3);\nconsole.log(\"5\" - 3);"),
+         ("What does this JavaScript print, and why?", "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}")),
+        ("Equality",
+         ("What does this JavaScript print?", "console.log(2 === 2);"),
+         ("What does this JavaScript print, and why?", "console.log(0 == \"0\");\nconsole.log(0 === \"0\");"),
+         ("What does this JavaScript print, and why?", "console.log(0.1 + 0.2 === 0.3);")),
+    ],
+    "data": [
+        ("Pandas output",
+         ("What does this code print?", "import pandas as pd\ns = pd.Series([4, 5, 6])\nprint(s.sum())"),
+         ("What does this code print, and why?", "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, None]})\nprint(df[\"a\"].mean())"),
+         ("What does this code print, and why?", "import pandas as pd\ndf = pd.DataFrame({\"city\": [\"Delhi\", \"Pune\", \"Delhi\"], \"sales\": [10, 20, 30]})\nprint(df.groupby(\"city\")[\"sales\"].sum())")),
+        ("Python for data",
+         ("What does this code print?", "marks = [70, 80, 90]\nprint(len(marks))"),
+         ("What does this code print, and why?", "marks = [70, 80, 90]\nprint(sum(marks) / len(marks))"),
+         ("What does this code print, and why?", "data = {\"a\": 1, \"b\": 2}\nprint({v: k for k, v in data.items()})")),
+    ],
+    "sql": [
+        ("Query output",
+         ("Table students(name, marks) has rows: ('Asha', 80), ('Ravi', 60). What does this query return?", "SELECT name FROM students WHERE marks > 70;"),
+         ("Table orders(id, city) has rows: (1,'Delhi'), (2,'Pune'), (3,'Delhi'). What does this query return?", "SELECT city, COUNT(*) FROM orders\nGROUP BY city;"),
+         ("Table emp(name, bonus) has rows: ('A', 100), ('B', NULL), ('C', 200). What does this query return, and why?", "SELECT COUNT(*), COUNT(bonus), AVG(bonus)\nFROM emp;")),
+        ("Join output",
+         ("Table a has ids 1, 2. Table b has ids 2, 3. How many rows does this return?", "SELECT * FROM a\nINNER JOIN b ON a.id = b.id;"),
+         ("Table a has ids 1, 2. Table b has ids 2, 3. What does this return?", "SELECT a.id, b.id FROM a\nLEFT JOIN b ON a.id = b.id;"),
+         ("Table a has ids 1, 1, 2. Table b has ids 1, 1. How many rows does this return, and why?", "SELECT * FROM a\nJOIN b ON a.id = b.id;")),
+    ],
+}
 
-def _topics(interview):
-    return BANK.get(interview.role, BANK["python"])
+CODING = {
+    "python": [
+        ("Lists", "Write a function that returns the largest number in a list, without using max().",
+         "Write a function that removes duplicates from a list but keeps the original order.",
+         "Write a function that returns the first non-repeating character in a string, or None."),
+        ("Strings", "Write a function that counts the vowels in a string.",
+         "Write a function that checks if a string is a palindrome, ignoring spaces and case.",
+         "Write a function that checks if two strings are anagrams in O(n) time."),
+    ],
+    "web": [
+        ("JavaScript", "Write a JavaScript function that reverses a string.",
+         "Write a JavaScript function that returns only the even numbers from an array, using filter().",
+         "Write a debounce function in JavaScript."),
+        ("React", "Write a React component that shows 'Hello, {name}' using a name prop.",
+         "Write a React counter component with + and - buttons.",
+         "Write a React hook useFetch(url) that returns { data, loading, error }."),
+    ],
+    "data": [
+        ("Pandas", "Write pandas code to read 'sales.csv' and show the first 5 rows.",
+         "Write pandas code to drop duplicate rows and fill missing 'age' values with the median.",
+         "Given a DataFrame with 'date' and 'revenue', write pandas code to get total revenue per month."),
+        ("Python logic", "Write a function that returns the average of a list of numbers.",
+         "Write a function that counts how many times each word appears in a sentence.",
+         "Write a function that returns the top 3 most frequent items in a list."),
+    ],
+    "sql": [
+        ("Queries", "Table employees(id, name, salary). Write a query to show all employees with salary above 50000.",
+         "Table employees(id, name, dept, salary). Write a query to find the average salary per department.",
+         "Table employees(id, name, dept, salary). Write a query to find the second highest salary in each department."),
+        ("Joins", "Tables customers(id, name) and orders(id, customer_id). Write a query to list customer names with their order ids.",
+         "Tables customers(id, name) and orders(id, customer_id). Write a query to find customers who have never ordered.",
+         "Table orders(id, customer_id, order_date). Write a query to find customers who ordered on 3 or more different days."),
+    ],
+}
+
+BANKS = {"concept": CONCEPT, "output": OUTPUT, "coding": CODING}
 
 
-def _question(interview, topic_index, difficulty):
-    topics = _topics(interview)
+def _topics(interview, kind):
+    bank = BANKS.get(kind, CONCEPT)
+    return bank.get(interview.role) or CONCEPT.get(interview.role) or CONCEPT["python"]
+
+
+def _question(interview, kind, topic_index, difficulty):
+    if kind != "concept" and interview.role not in BANKS[kind]:
+        kind = "concept"
+    topics = _topics(interview, kind)
     topic = topics[topic_index % len(topics)]
-    return {
-        "question": topic[1 + LEVELS.index(difficulty)],
-        "topic": topic[0],
-        "difficulty": difficulty,
-    }
-
-
-def _topic_index(interview, topic_name):
-    for i, topic in enumerate(_topics(interview)):
-        if topic[0] == topic_name:
-            return i
-    return 0
+    level = topic[1 + LEVELS.index(difficulty)]
+    text, code = (level, "") if isinstance(level, str) else level
+    return {"question": text, "code": code, "kind": kind, "topic": topic[0], "difficulty": difficulty}
 
 
 def first_question(interview):
-    return _question(interview, 0, "medium")
+    return _question(interview, interview.planned_kind(1), 0, "medium")
 
 
 def _score_answer(answer):
@@ -89,30 +170,46 @@ def _score_answer(answer):
     return 9
 
 
+def _topic_index(interview, kind, topic_name):
+    for i, topic in enumerate(_topics(interview, kind)):
+        if topic[0] == topic_name:
+            return i
+    return 0
+
+
 def evaluate_and_next(interview, turn, is_last):
     score = _score_answer(turn.answer)
+    if turn.kind == "concept":
+        ideal = f"[Fake AI] A strong answer defines {turn.topic}, explains why it matters, and gives a short example."
+    else:
+        ideal = "[Fake AI] A strong answer gives the correct result and explains each step of the code."
     result = {
         "score": score,
         "good_points": "[Fake AI] You answered the question directly." if score >= 5 else "[Fake AI] You made an attempt.",
         "missing_points": "[Fake AI] Add a concrete example." if score < 9 else "[Fake AI] Nothing major missing.",
-        "ideal_answer": f"[Fake AI] A strong answer defines {turn.topic}, explains why it matters, and gives a short example.",
+        "ideal_answer": ideal,
         "next_question": None,
     }
     if is_last:
         return result
 
+    next_kind = interview.planned_kind(turn.number + 1)
     level = LEVELS.index(turn.difficulty) if turn.difficulty in LEVELS else 1
-    index = _topic_index(interview, turn.topic)
+    # How many earlier questions used this kind? Used to rotate to a new topic.
+    seen = interview.turns.filter(kind=next_kind).count()
+
     if score <= 4:
-        # Weak answer: easier follow-up on the same topic (or next topic if already easy).
-        if level == 0:
-            result["next_question"] = _question(interview, index + 1, "easy")
+        easier = LEVELS[max(level - 1, 0)]
+        if next_kind == turn.kind and level > 0:
+            # Weak answer: easier follow-up on the same topic.
+            index = _topic_index(interview, turn.kind, turn.topic)
+            result["next_question"] = _question(interview, next_kind, index, easier)
         else:
-            result["next_question"] = _question(interview, index, LEVELS[level - 1])
+            result["next_question"] = _question(interview, next_kind, seen, easier)
     elif score <= 7:
-        result["next_question"] = _question(interview, index + 1, LEVELS[level])
+        result["next_question"] = _question(interview, next_kind, seen, LEVELS[level])
     else:
-        result["next_question"] = _question(interview, index + 1, LEVELS[min(level + 1, 2)])
+        result["next_question"] = _question(interview, next_kind, seen, LEVELS[min(level + 1, 2)])
     return result
 
 

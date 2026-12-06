@@ -140,4 +140,4 @@ ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
 FAKE_AI = env_bool("FAKE_AI", True)
 # Cost protection
 DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))
-MAX_ANSWER_CHARS = 2000
+MAX_ANSWER_CHARS = 3000
