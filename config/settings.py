@@ -36,6 +36,14 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
+# On Vercel: automatically trust this deployment's own web addresses.
+# Vercel sets these variables for us (no "https://" in their values).
+for _name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+    _host = os.environ.get(_name, "").strip()
+    if _host:
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -89,6 +97,9 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+    # Neon's pooled connections (PgBouncer) don't support server-side cursors.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 # Users log in with email, not a username.
 AUTH_USER_MODEL = "accounts.User"
@@ -132,6 +143,8 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Vercel already forces HTTPS and sends HSTS headers, so Django doesn't need to.
+    SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 
 # ---------- InterviewMate settings ----------
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")

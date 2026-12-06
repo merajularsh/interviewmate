@@ -133,6 +133,14 @@ The tests never call the real API. The Claude code path is tested with a mocked 
 
 ---
 
+## Deploying (Vercel + Neon Postgres)
+
+- Vercel detects Django from `manage.py` and runs `config/wsgi.py` as one serverless function (`vercel.json` allows 60 s for slow AI replies).
+- `collectstatic` runs automatically on Vercel. `build.py` runs `migrate` on **production** deploys, so the live database is always up to date.
+- The app automatically trusts its own Vercel web addresses (`VERCEL_URL` and similar), so `ALLOWED_HOSTS` and CSRF work without extra setup.
+- Set these in Vercel → Settings → Environment Variables: `SECRET_KEY`, `DEBUG=False`, `FAKE_AI=False`, `ANTHROPIC_API_KEY`. `DATABASE_URL` is added by the Neon integration.
+- Dependencies are listed in both `requirements.txt` (local) and `pyproject.toml` (Vercel). Keep them the same.
+
 ## Project structure
 
 ```
