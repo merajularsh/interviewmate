@@ -152,5 +152,6 @@ ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
 # FAKE_AI=True means no real API calls (free testing). Set FAKE_AI=False to use Claude.
 FAKE_AI = env_bool("FAKE_AI", True)
 # Cost protection
-DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))
+DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))  # per user
+SITE_DAILY_INTERVIEW_LIMIT = int(os.environ.get("SITE_DAILY_INTERVIEW_LIMIT", "50"))  # all users together
 MAX_ANSWER_CHARS = 3000
