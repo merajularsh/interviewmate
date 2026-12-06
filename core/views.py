@@ -1,5 +1,8 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+
+from interviews.limits import interviews_left_today
 
 
 def home(request):
@@ -10,4 +13,9 @@ def home(request):
 
 @login_required
 def dashboard(request):
-    return render(request, "core/dashboard.html")
+    interviews = request.user.interviews.all()[:20]
+    return render(request, "core/dashboard.html", {
+        "interviews": interviews,
+        "left": interviews_left_today(request.user),
+        "limit": settings.DAILY_INTERVIEW_LIMIT,
+    })

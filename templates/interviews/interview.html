@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Interview{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="row-between small muted">
+    <span>{{ interview.get_role_display }} · {{ interview.get_level_display }}</span>
+    <span>{{ answered }} of {{ interview.num_questions }} answered</span>
+  </div>
+  <div class="progress"><div class="progress-bar" style="width: {{ progress }}%"></div></div>
+
+  {% if turn %}
+    <div class="card question-card">
+      <div class="question-meta">
+        <span class="tag">Question {{ turn.number }}</span>
+        {% if turn.topic %}<span class="tag tag-soft">{{ turn.topic }}</span>{% endif %}
+        <span class="tag tag-soft">{{ turn.get_difficulty_display }}</span>
+      </div>
+      <p class="question">{{ turn.question }}</p>
+
+      <form method="post" data-loading>
+        {% csrf_token %}
+        <div class="field">
+          {{ form.answer }}
+          <div class="row-between small muted"><span>Tip: explain your thinking and give an example.</span><span id="char-count"></span></div>
+          {% for error in form.answer.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary" data-loading-text="{% if turn.number >= interview.num_questions %}Writing your report...{% else %}Interviewer is thinking...{% endif %}">
+          {% if turn.number >= interview.num_questions %}Submit &amp; finish{% else %}Submit answer{% endif %}
+        </button>
+      </form>
+    </div>
+  {% else %}
+    <div class="card empty">
+      <h3>All questions answered</h3>
+      <p class="muted">Your report isn't ready yet. Click below to create it.</p>
+      <form method="post" action="{% url 'finish_interview' interview.pk %}" data-loading>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" data-loading-text="Writing your report...">Get my report</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% include "interviews/loading_script.html" %}
+{% endblock %}

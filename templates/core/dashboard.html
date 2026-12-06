@@ -1,12 +1,45 @@
 {% extends "base.html" %}
+{% load interview_tags %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Hi {{ user.first_name|default:"there" }} 👋</h1>
-  <p class="muted">Your interviews, scores and weak topics will show up here.</p>
+<div class="page-head row-between">
+  <div>
+    <h1>Hi {{ user.first_name|default:"there" }} 👋</h1>
+    <p class="muted">{{ left }} of {{ limit }} interviews left today.</p>
+  </div>
+  {% if left > 0 %}
+    <a class="btn btn-primary" href="{% url 'new_interview' %}">Start a new interview</a>
+  {% endif %}
 </div>
-<div class="card empty">
-  <h3>No interviews yet</h3>
-  <p class="muted">Mock interviews are coming in the next update.</p>
-</div>
+
+{% if interviews %}
+  <div class="card no-pad">
+    <table class="table">
+      <thead><tr><th>Role</th><th>Level</th><th>Date</th><th>Score</th><th></th></tr></thead>
+      <tbody>
+        {% for i in interviews %}
+          <tr>
+            <td>{{ i.get_role_display }}</td>
+            <td>{{ i.get_level_display }}</td>
+            <td class="muted">{{ i.created_at|date:"d M Y, H:i" }}</td>
+            <td>
+              {% if i.is_completed %}<span class="score-pill {{ i.overall_score|score_class }}">{{ i.overall_score }}/10</span>
+              {% else %}<span class="muted">In progress</span>{% endif %}
+            </td>
+            <td class="right">
+              {% if i.is_completed %}<a href="{% url 'interview_report' i.pk %}">View report</a>
+              {% else %}<a href="{% url 'interview_detail' i.pk %}">Continue</a>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty">
+    <h3>No interviews yet</h3>
+    <p class="muted">Start your first mock interview. It takes about 10 minutes.</p>
+    <a class="btn btn-primary" href="{% url 'new_interview' %}">Start an interview</a>
+  </div>
+{% endif %}
 {% endblock %}
