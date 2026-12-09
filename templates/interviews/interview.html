@@ -3,7 +3,7 @@
 {% block content %}
 <div class="narrow">
   <div class="row-between small muted">
-    <span>{{ interview.get_role_display }} · {{ interview.get_level_display }}</span>
+    <span>{{ interview.get_role_display }} · {{ interview.get_level_display }}{% if interview.focus_topic %} · Focus: {{ interview.focus_topic }}{% endif %}</span>
     <span>{{ answered }} of {{ interview.num_questions }} answered</span>
   </div>
   <div class="progress"><div class="progress-bar" style="width: {{ progress }}%"></div></div>

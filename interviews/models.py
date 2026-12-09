@@ -29,6 +29,7 @@ class Interview(models.Model):
     level = models.CharField(max_length=20, choices=Level.choices)
     num_questions = models.PositiveSmallIntegerField(default=5)
     style = models.CharField(max_length=10, choices=Style.choices, default=Style.MIXED)
+    focus_topic = models.CharField(max_length=80, blank=True)  # empty = normal interview
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PROGRESS)
 
     # Filled in when the interview is finished.

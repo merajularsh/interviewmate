@@ -41,7 +41,10 @@
           {% for t in stats.weak_topics %}
             <li>
               <div class="row-between small"><span>{{ t.name }}</span><span class="muted">{{ t.count }} interview{{ t.count|pluralize }}</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width: {{ t.percent }}%"></div></div>
+              <div class="bar-row">
+                <div class="bar-track"><div class="bar-fill" style="width: {{ t.percent }}%"></div></div>
+                {% if left > 0 %}<a class="btn btn-ghost btn-xs" href="{% url 'new_interview' %}?topic={{ t.name|urlencode }}&role={{ t.role }}&level={{ t.level }}">Practise</a>{% endif %}
+              </div>
             </li>
           {% endfor %}
         </ul>
@@ -60,7 +63,7 @@
       <tbody>
         {% for i in interviews %}
           <tr>
-            <td>{{ i.get_role_display }}</td>
+            <td>{{ i.get_role_display }}{% if i.focus_topic %}<br><span class="small muted">Focus: {{ i.focus_topic }}</span>{% endif %}</td>
             <td>{{ i.get_level_display }}</td>
             <td class="muted">{{ i.created_at|date:"d M Y, H:i" }}</td>
             <td>

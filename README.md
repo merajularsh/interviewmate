@@ -6,6 +6,8 @@ Practise technical and HR interviews with an AI that **adapts to your answers**,
 
 Built for students and freshers preparing for campus placements, with **Python, Django and the Claude API**.
 
+### 🔗 Live demo: **[interviewmate-murex.vercel.app](https://interviewmate-murex.vercel.app)**
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ---
@@ -25,6 +27,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
   - Weak answer (0-4) → a simpler follow-up on the same topic
   - OK answer (5-7) → a new topic at the same difficulty
   - Strong answer (8-10) → a harder or deeper question
+- **Practise a weak topic:** every weak topic on the dashboard and in reports has a **Practise** button that starts an interview focused only on that topic. You can also type any focus topic yourself (e.g. "SQL joins").
 - **Detailed report:** overall score out of 10, a score for every answer, what was good, what was missing, what a strong answer would include, strengths, things to improve, and weak topics.
 - **Dashboard:** your stats, a chart of scores over time, and your most common weak topics across all interviews.
 - **Cost protection:** 5 interviews per user per day, a site-wide cap of 50 per day, a 3,000-character answer limit, small `max_tokens` and a cheap, fast model.
@@ -45,7 +48,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
 | Database | SQLite locally, PostgreSQL (Neon) in production via `DATABASE_URL` |
 | Frontend | Django templates, plain CSS, Chart.js (served locally, no CDN) |
 | Static files | WhiteNoise |
-| Tests | Django test runner, with 30 tests including a mocked Claude client |
+| Tests | Django test runner, with 39 tests including a mocked Claude client, run on every PR by GitHub Actions against PostgreSQL |
 
 ---
 
@@ -60,7 +63,7 @@ Browser ──> Django views ──> ai.py ──> Claude API  (or fake_ai.py wh
 **Data model**
 
 - `User`: a custom user model that logs in with email (no username).
-- `Interview`: role, level, style, number of questions, status, overall score, summary, strengths, improvements and weak topics (JSON lists).
+- `Interview`: role, level, style, focus topic, number of questions, status, overall score, summary, strengths, improvements and weak topics (JSON lists).
 - `Turn`: one question and its answer: kind (theory/output/coding), question, code snippet, topic, difficulty, answer, score, good points, missing points and the ideal answer.
 
 **AI calls per interview** (only `N + 1` calls for `N` questions):

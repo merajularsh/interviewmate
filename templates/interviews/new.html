@@ -2,11 +2,19 @@
 {% block title %}New interview{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Set up your interview</h1>
+  <h1>{% if form.initial.focus_topic %}Practise: {{ form.initial.focus_topic }}{% else %}Set up your interview{% endif %}</h1>
   <p class="muted">{{ left }} interview{{ left|pluralize }} left today.</p>
   <form method="post" class="card" data-loading>
     {% csrf_token %}
     {% for field in form %}
+      {% if field.name == "focus_topic" %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        <p class="small muted help">{{ field.help_text }}</p>
+        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      {% else %}
       <fieldset class="choice-group">
         <legend>{{ field.label }}</legend>
         <div class="choices">
@@ -17,6 +25,7 @@
         {% if field.help_text %}<p class="small muted help">{{ field.help_text }}</p>{% endif %}
         {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
       </fieldset>
+      {% endif %}
     {% endfor %}
     <button type="submit" class="btn btn-primary btn-block" {% if left <= 0 %}disabled{% endif %} data-loading-text="Preparing your first question...">Start interview</button>
   </form>

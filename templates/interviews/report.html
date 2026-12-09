@@ -10,7 +10,7 @@
     </div>
     <div>
       <h1>{{ interview.get_role_display }}</h1>
-      <p class="muted small">{{ interview.get_level_display }} · {{ interview.num_questions }} questions · {{ interview.completed_at|date:"d M Y" }}</p>
+      <p class="muted small">{% if interview.focus_topic %}Focus: <strong>{{ interview.focus_topic }}</strong> · {% endif %}{{ interview.get_level_display }} · {{ interview.num_questions }} questions · {{ interview.completed_at|date:"d M Y" }}</p>
       <p>{{ interview.summary }}</p>
     </div>
   </div>
@@ -29,7 +29,8 @@
   <div class="card">
     <h3>📚 Weak topics to study</h3>
     {% if interview.weak_topics %}
-      <div class="chips">{% for t in interview.weak_topics %}<span class="chip">{{ t }}</span>{% endfor %}</div>
+      <div class="chips">{% for t in interview.weak_topics %}<a class="chip chip-link" href="{% url 'new_interview' %}?topic={{ t|urlencode }}&role={{ interview.role }}&level={{ interview.level }}" title="Practise this topic">{{ t }} →</a>{% endfor %}</div>
+      <p class="small muted help">Click a topic to practise it.</p>
     {% else %}
       <p class="muted">No weak topics this time. Nice work!</p>
     {% endif %}
