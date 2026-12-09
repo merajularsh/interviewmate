@@ -15,7 +15,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
 ## Features
 
 - **Accounts:** sign up, log in and log out with email and password. Every interview is saved to your own account.
-- **5 interview tracks:** Python Developer, Web Developer (Django/React), Data Analyst, SQL & Databases, HR / Behavioral.
+- **8 interview tracks:** Python Developer, Java Developer, C / C++, JavaScript / Frontend, Web Developer (Django/React), Data Analyst, SQL & Databases, HR / Behavioral.
 - **2 levels:** Fresher or 1-2 years. **2 lengths:** 5 or 10 questions.
 - **3 question kinds**, like real placement rounds:
   - **Theory:** "What is a decorator?"
@@ -48,7 +48,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
 | Database | SQLite locally, PostgreSQL (Neon) in production via `DATABASE_URL` |
 | Frontend | Django templates, plain CSS, Chart.js (served locally, no CDN) |
 | Static files | WhiteNoise |
-| Tests | Django test runner, with 39 tests including a mocked Claude client, run on every PR by GitHub Actions against PostgreSQL |
+| Tests | Django test runner, with 40 tests including a mocked Claude client, run on every PR by GitHub Actions against PostgreSQL |
 
 ---
 

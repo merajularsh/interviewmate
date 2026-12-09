@@ -6,6 +6,9 @@ from django.utils import timezone
 class Interview(models.Model):
     class Role(models.TextChoices):
         PYTHON = "python", "Python Developer"
+        JAVA = "java", "Java Developer"
+        CPP = "cpp", "C / C++"
+        JAVASCRIPT = "javascript", "JavaScript / Frontend"
         WEB = "web", "Web Developer (Django/React)"
         DATA = "data", "Data Analyst"
         SQL = "sql", "SQL & Databases"

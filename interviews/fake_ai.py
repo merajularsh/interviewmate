@@ -137,6 +137,88 @@ CODING = {
     ],
 }
 
+# ---------- Java, C / C++ and JavaScript tracks ----------
+
+CONCEPT["java"] = [
+    ("OOP", "What is a class and an object in Java?", "Explain the four pillars of OOP with Java examples.", "What is the difference between an abstract class and an interface in Java 8 and later?"),
+    ("Strings", "What is a String in Java?", "Why are Strings immutable in Java?", "What is the String pool, and how does intern() work?"),
+    ("Collections", "What is an ArrayList?", "What is the difference between ArrayList and LinkedList?", "How does a HashMap work internally?"),
+    ("Exceptions", "What is an exception?", "What is the difference between checked and unchecked exceptions?", "How does try-with-resources work?"),
+    ("JVM", "What is the JVM?", "What is the difference between JDK, JRE and JVM?", "How does garbage collection work in Java?"),
+    ("Keywords", "What does the static keyword mean?", "What is the difference between final, finally and finalize?", "What does volatile do, and when would you use it?"),
+]
+CONCEPT["cpp"] = [
+    ("Pointers", "What is a pointer?", "What is the difference between a pointer and a reference in C++?", "What is a dangling pointer, and how do you avoid it?"),
+    ("Memory", "What is memory in a program?", "What is the difference between malloc/free and new/delete?", "Explain stack vs heap memory, with an example of a memory leak."),
+    ("OOP in C++", "What is a class in C++?", "What is a virtual function?", "Explain the rule of three (or five) in C++."),
+    ("C basics", "What is the difference between C and C++?", "What does the static keyword do in C?", "What is undefined behaviour? Give two examples."),
+    ("Arrays and strings", "What is an array?", "How are strings stored in C?", "Why is gets() dangerous, and what should you use instead?"),
+]
+CONCEPT["javascript"] = [
+    ("Variables", "What is a variable in JavaScript?", "What is the difference between var, let and const?", "Explain hoisting and the temporal dead zone."),
+    ("Closures", "What is a function in JavaScript?", "What is a closure? Give an example.", "How can closures cause memory leaks?"),
+    ("Async", "What does asynchronous mean?", "What is a Promise?", "Explain the event loop, microtasks and macrotasks."),
+    ("DOM", "What is the DOM?", "What is event bubbling?", "What is event delegation, and why is it useful?"),
+    ("this keyword", "What is an object in JavaScript?", "How does 'this' work in normal vs arrow functions?", "What do call, apply and bind do?"),
+]
+
+OUTPUT["java"] = [
+    ("String comparison",
+     ("What does this Java code print?", "String s = \"Java\";\nSystem.out.println(s.length());"),
+     ("What does this Java code print, and why?", "String a = \"hi\";\nString b = \"hi\";\nString c = new String(\"hi\");\nSystem.out.println(a == b);\nSystem.out.println(a == c);\nSystem.out.println(a.equals(c));"),
+     ("What does this Java code print, and why?", "int x = 5;\nx = x++ + ++x;\nSystem.out.println(x);")),
+    ("Java arithmetic",
+     ("What does this Java code print?", "System.out.println(7 / 2);"),
+     ("What does this Java code print, and why?", "System.out.println(1 + 2 + \"3\");\nSystem.out.println(\"1\" + 2 + 3);"),
+     ("What does this Java code print, and why?", "Integer a = 127, b = 127;\nInteger c = 128, d = 128;\nSystem.out.println(a == b);\nSystem.out.println(c == d);")),
+]
+OUTPUT["cpp"] = [
+    ("C operators",
+     ("What does this C code print?", "#include <stdio.h>\nint main() {\n    int a = 10, b = 3;\n    printf(\"%d\", a % b);\n    return 0;\n}"),
+     ("What does this C code print, and why?", "#include <stdio.h>\nint main() {\n    int i = 5;\n    printf(\"%d \", i++);\n    printf(\"%d\", i);\n    return 0;\n}"),
+     ("What does this C code print, and why?", "#include <stdio.h>\nint main() {\n    int x = 0;\n    if (x = 5)\n        printf(\"yes\");\n    else\n        printf(\"no\");\n    return 0;\n}")),
+    ("Pointers",
+     ("What does this C code print?", "#include <stdio.h>\nint main() {\n    int a = 7;\n    int *p = &a;\n    printf(\"%d\", *p);\n    return 0;\n}"),
+     ("What does this C code print, and why?", "#include <stdio.h>\nint main() {\n    int arr[] = {10, 20, 30};\n    int *p = arr;\n    printf(\"%d\", *(p + 2));\n    return 0;\n}"),
+     ("What does this C code print, and why?", "#include <stdio.h>\nvoid change(int x) { x = 100; }\nint main() {\n    int a = 1;\n    change(a);\n    printf(\"%d\", a);\n    return 0;\n}")),
+]
+OUTPUT["javascript"] = [
+    ("Hoisting and async",
+     ("What does this JavaScript print?", "let a = [1, 2, 3];\nconsole.log(a.length);"),
+     ("What does this JavaScript print, and why?", "console.log(x);\nvar x = 5;"),
+     ("What does this JavaScript print, and why?", "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\nconsole.log(\"D\");")),
+    ("JavaScript types",
+     ("What does this JavaScript print?", "console.log(typeof 42);"),
+     ("What does this JavaScript print, and why?", "console.log([1, 2] + [3]);\nconsole.log(typeof null);"),
+     ("What does this JavaScript print, and why?", "const obj = { a: 1 };\nconst copy = obj;\ncopy.a = 2;\nconsole.log(obj.a);")),
+]
+
+CODING["java"] = [
+    ("Arrays", "Write a Java method that returns the sum of an int array.",
+     "Write a Java method that reverses an int array in place.",
+     "Write a Java method that finds the second largest number in an int array."),
+    ("Strings", "Write a Java method that counts the vowels in a String.",
+     "Write a Java method that checks if a String is a palindrome.",
+     "Write a Java method that returns the first non-repeating character in a String, using a HashMap."),
+]
+CODING["cpp"] = [
+    ("Numbers", "Write a C function that returns the factorial of n.",
+     "Write a C function that checks if a number is prime.",
+     "Write a C function that swaps two integers using pointers."),
+    ("Strings", "Write a C function that returns the length of a string without using strlen().",
+     "Write a C function that reverses a string in place.",
+     "Write a C++ function that counts how many times each character appears in a string."),
+]
+CODING["javascript"] = [
+    ("Arrays", "Write a JavaScript function that returns the sum of an array using reduce().",
+     "Write a JavaScript function that removes duplicates from an array.",
+     "Write a JavaScript function that flattens a nested array like [1, [2, [3]]]."),
+    ("Functions", "Write a JavaScript function that capitalizes the first letter of a string.",
+     "Write a JavaScript function that returns a Promise which resolves after n milliseconds.",
+     "Write a once(fn) function in JavaScript that lets fn run only one time."),
+]
+
+
 BANKS = {"concept": CONCEPT, "output": OUTPUT, "coding": CODING}
 
 
