@@ -83,8 +83,13 @@ def _system_prompt(interview):
         "running a mock interview for campus placement practice.\n"
         f"Role: {interview.get_role_display()}\n"
         f"Candidate level: {interview.get_level_display()}\n"
-        f"Total questions: {interview.num_questions}\n\n"
-        "Rules:\n"
+        f"Total questions: {interview.num_questions}\n"
+        + (
+            f'Focus topic: "{interview.focus_topic}". EVERY question must be about this topic or a closely '
+            "related sub-topic. Cover different parts of it instead of other topics.\n"
+            if interview.focus_topic else ""
+        )
+        + "\nRules:\n"
         "- Ask ONE clear question at a time, like a real interviewer would say it. No answers or hints.\n"
         "- Keep questions short (1-3 sentences). Questions must be answerable in a typed paragraph, "
         "no long coding tasks.\n"

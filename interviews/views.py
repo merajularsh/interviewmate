@@ -30,6 +30,7 @@ def new_interview(request):
                 level=form.cleaned_data["level"],
                 num_questions=form.cleaned_data["num_questions"],
                 style=form.cleaned_data["style"],
+                focus_topic=form.cleaned_data["focus_topic"],
             )
             try:
                 first = ai.first_question(interview)
@@ -41,7 +42,16 @@ def new_interview(request):
                     Turn.objects.create(interview=interview, number=1, **first)
                 return redirect("interview_detail", pk=interview.pk)
     else:
-        form = StartInterviewForm()
+        # "Practise this topic" links pass ?topic=...&role=...&level=... to pre-fill the form.
+        initial = {}
+        topic = request.GET.get("topic", "").strip()[:80]
+        if topic:
+            initial["focus_topic"] = topic
+        if request.GET.get("role") in Interview.Role.values:
+            initial["role"] = request.GET["role"]
+        if request.GET.get("level") in Interview.Level.values:
+            initial["level"] = request.GET["level"]
+        form = StartInterviewForm(initial=initial)
 
     return render(request, "interviews/new.html", {"form": form, "left": left})
 

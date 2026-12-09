@@ -145,7 +145,24 @@ def _topics(interview, kind):
     return bank.get(interview.role) or CONCEPT.get(interview.role) or CONCEPT["python"]
 
 
+FOCUS_TEMPLATES = {
+    "concept": ["What is {t}? Explain it simply.", "Explain {t} with a real example.", "What are common mistakes or edge cases with {t}?"],
+    "output": ["Write a tiny example that uses {t} and say what it prints.", "Show a short code example of {t} and explain its output.", "Show a tricky example of {t} and explain the surprising output."],
+    "coding": ["Write a short function or query that uses {t}.", "Solve a small real problem using {t}. Write the code.", "Write code that uses {t} and handles edge cases."],
+}
+
+
 def _question(interview, kind, topic_index, difficulty):
+    if interview.focus_topic:
+        # Focus mode: every question is about the chosen topic.
+        text = FOCUS_TEMPLATES.get(kind, FOCUS_TEMPLATES["concept"])[LEVELS.index(difficulty)]
+        return {
+            "question": text.format(t=interview.focus_topic),
+            "code": "",
+            "kind": kind,
+            "topic": interview.focus_topic,
+            "difficulty": difficulty,
+        }
     if kind != "concept" and interview.role not in BANKS[kind]:
         kind = "concept"
     topics = _topics(interview, kind)
