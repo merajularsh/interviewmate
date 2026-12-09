@@ -47,3 +47,9 @@ jobs:
 
       - name: Run tests
         run: python manage.py test
+
+      # Same static-files step Vercel runs in production (DEBUG off).
+      - name: Check production static files build
+        run: python manage.py collectstatic --noinput
+        env:
+          DEBUG: "False"
