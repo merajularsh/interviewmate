@@ -1,5 +1,7 @@
 # InterviewMate: AI Mock Interviewer
 
+![Tests](https://github.com/merajularsh/interviewmate/actions/workflows/tests.yml/badge.svg)
+
 Practise technical and HR interviews with an AI that **adapts to your answers**, then get an honest score and clear feedback.
 
 Built for students and freshers preparing for campus placements, with **Python, Django and the Claude API**.
@@ -25,7 +27,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
   - Strong answer (8-10) → a harder or deeper question
 - **Detailed report:** overall score out of 10, a score for every answer, what was good, what was missing, what a strong answer would include, strengths, things to improve, and weak topics.
 - **Dashboard:** your stats, a chart of scores over time, and your most common weak topics across all interviews.
-- **Cost protection:** 5 interviews per user per day, a 3,000-character answer limit, small `max_tokens` and a cheap, fast model.
+- **Cost protection:** 5 interviews per user per day, a site-wide cap of 50 per day, a 3,000-character answer limit, small `max_tokens` and a cheap, fast model.
 - **Free test mode:** `FAKE_AI=True` runs the whole app with a built-in question bank and makes no API calls.
 
 | Start screen | Answering a question |
@@ -122,6 +124,7 @@ ANTHROPIC_API_KEY=your-key-here
 | `ANTHROPIC_API_KEY` | empty | Your Anthropic key |
 | `ANTHROPIC_MODEL` | `claude-haiku-4-5-20251001` | Which Claude model to use |
 | `DAILY_INTERVIEW_LIMIT` | `5` | Interviews per user per day |
+| `SITE_DAILY_INTERVIEW_LIMIT` | `50` | Interviews per day for all users together (cost safety cap) |
 
 ### Run the tests
 
@@ -132,6 +135,14 @@ python manage.py test
 The tests never call the real API. The Claude code path is tested with a mocked client.
 
 ---
+
+## Deploying (Vercel + Neon Postgres)
+
+- Vercel detects Django from `manage.py` and runs `config/wsgi.py` as one serverless function (`vercel.json` allows 60 s for slow AI replies).
+- `collectstatic` runs automatically on Vercel. `build.py` runs `migrate` on **production** deploys, so the live database is always up to date.
+- The app automatically trusts its own Vercel web addresses (`VERCEL_URL` and similar), so `ALLOWED_HOSTS` and CSRF work without extra setup.
+- Set these in Vercel → Settings → Environment Variables: `SECRET_KEY`, `DEBUG=False`, `FAKE_AI=False`, `ANTHROPIC_API_KEY`. `DATABASE_URL` is added by the Neon integration.
+- Dependencies are listed in both `requirements.txt` (local) and `pyproject.toml` (Vercel). Keep them the same.
 
 ## Project structure
 

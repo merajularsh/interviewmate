@@ -36,6 +36,14 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
+# On Vercel: automatically trust this deployment's own web addresses.
+# Vercel sets these variables for us (no "https://" in their values).
+for _name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+    _host = os.environ.get(_name, "").strip()
+    if _host:
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -89,6 +97,9 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+    # Neon's pooled connections (PgBouncer) don't support server-side cursors.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 # Users log in with email, not a username.
 AUTH_USER_MODEL = "accounts.User"
@@ -132,6 +143,8 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Vercel already forces HTTPS and sends HSTS headers, so Django doesn't need to.
+    SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 
 # ---------- InterviewMate settings ----------
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -139,5 +152,6 @@ ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
 # FAKE_AI=True means no real API calls (free testing). Set FAKE_AI=False to use Claude.
 FAKE_AI = env_bool("FAKE_AI", True)
 # Cost protection
-DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))
+DAILY_INTERVIEW_LIMIT = int(os.environ.get("DAILY_INTERVIEW_LIMIT", "5"))  # per user
+SITE_DAILY_INTERVIEW_LIMIT = int(os.environ.get("SITE_DAILY_INTERVIEW_LIMIT", "50"))  # all users together
 MAX_ANSWER_CHARS = 3000

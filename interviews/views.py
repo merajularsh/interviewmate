@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from . import ai
 from .forms import AnswerForm, StartInterviewForm
-from .limits import interviews_left_today
+from .limits import interviews_left_today, site_limit_reached
 from .models import Interview, Turn
 
 
@@ -19,6 +19,9 @@ def new_interview(request):
         form = StartInterviewForm(request.POST)
         if left <= 0:
             messages.warning(request, "You've used all your interviews for today. Come back tomorrow!")
+            return redirect("dashboard")
+        if site_limit_reached():
+            messages.warning(request, "InterviewMate is very busy today and has reached its daily limit. Please try again tomorrow!")
             return redirect("dashboard")
         if form.is_valid():
             interview = Interview(

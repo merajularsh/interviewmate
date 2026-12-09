@@ -123,7 +123,7 @@ def _call_claude(interview, user_message, tool_name, schema, max_tokens):
 
     import anthropic
 
-    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=40.0, max_retries=2)
+    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=25.0, max_retries=1)
     try:
         response = client.messages.create(
             model=settings.ANTHROPIC_MODEL,

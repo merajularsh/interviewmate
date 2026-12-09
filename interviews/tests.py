@@ -134,6 +134,14 @@ class LimitAndPrivacyTests(Base):
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(Interview.objects.count(), 2)
 
+    def test_site_wide_daily_limit(self):
+        other = User.objects.create_user(email="o@o.com", password="a-Strong-pass-123")
+        Interview.objects.create(user=other, role="sql", level="fresher")
+        with self.settings(SITE_DAILY_INTERVIEW_LIMIT=1):
+            response, _ = self.start()
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(Interview.objects.filter(user=self.user).count(), 0)
+
     def test_other_users_cannot_see_interview(self):
         _, interview = self.start()
         User.objects.create_user(email="x@y.com", password="a-Strong-pass-123")
