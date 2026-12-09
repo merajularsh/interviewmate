@@ -77,6 +77,36 @@ REPORT_SCHEMA = {
 
 # ---------- Prompts ----------
 
+RECENT_QUESTIONS_LIMIT = 20
+
+
+def recent_questions(interview, limit=RECENT_QUESTIONS_LIMIT):
+    """Questions this user was asked in EARLIER interviews of the same track, newest first."""
+    from .models import Turn
+
+    if not interview.user_id:
+        return []
+    turns = (
+        Turn.objects.filter(interview__user_id=interview.user_id, interview__role=interview.role)
+        .exclude(interview_id=interview.pk)
+        .order_by("-interview__created_at", "-interview_id", "-number")
+        .values_list("question", flat=True)[:limit]
+    )
+    return [" ".join(q.split())[:120] for q in turns]
+
+
+def _avoid_text(interview):
+    asked = recent_questions(interview)
+    if not asked:
+        return ""
+    lines = "\n".join(f"- {q}" for q in asked)
+    return (
+        "\nThe candidate was already asked these questions in earlier interviews. Do NOT repeat them "
+        "or ask near-copies. Pick different topics, or a clearly different angle on the same topic:\n"
+        f"{lines}\n"
+    )
+
+
 def _system_prompt(interview):
     return (
         "You are an experienced technical interviewer at an Indian tech company, "
@@ -89,6 +119,7 @@ def _system_prompt(interview):
             "related sub-topic. Cover different parts of it instead of other topics.\n"
             if interview.focus_topic else ""
         )
+        + _avoid_text(interview)
         + "\nRules:\n"
         "- Ask ONE clear question at a time, like a real interviewer would say it. No answers or hints.\n"
         "- Keep questions short (1-3 sentences). Questions must be answerable in a typed paragraph, "

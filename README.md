@@ -23,6 +23,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
   - **Write code:** "Write a function that…" or "Write a SQL query that…"
 - **3 question styles:** Mixed (theory + code), Theory only, or Coding focus. HR is always theory.
 - **Code-friendly answer box:** monospace font, Tab adds 4 spaces, and Enter keeps your indentation.
+- **No repeats:** the AI sees the last 20 questions you were asked in earlier interviews of the same track, and is told not to repeat them.
 - **Adaptive questions:** one question at a time, like a real interviewer.
   - Weak answer (0-4) → a simpler follow-up on the same topic
   - OK answer (5-7) → a new topic at the same difficulty
@@ -48,7 +49,7 @@ Built for students and freshers preparing for campus placements, with **Python, 
 | Database | SQLite locally, PostgreSQL (Neon) in production via `DATABASE_URL` |
 | Frontend | Django templates, plain CSS, Chart.js (served locally, no CDN) |
 | Static files | WhiteNoise |
-| Tests | Django test runner, with 40 tests including a mocked Claude client, run on every PR by GitHub Actions against PostgreSQL |
+| Tests | Django test runner, with 44 tests including a mocked Claude client, run on every PR by GitHub Actions against PostgreSQL |
 
 ---
 

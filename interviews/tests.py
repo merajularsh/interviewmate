@@ -346,3 +346,59 @@ class FocusPromptTests(Base):
 def timezone_now():
     from django.utils import timezone
     return timezone.now()
+
+
+@override_settings(FAKE_AI=False, ANTHROPIC_API_KEY="sk-fake-test-key")
+class NoRepeatTests(Base):
+    def old_interview(self, user, role, question):
+        old = Interview.objects.create(user=user, role=role, level="fresher", status="completed")
+        Turn.objects.create(interview=old, number=1, question=question, answer="x", score=5)
+
+    def test_earlier_questions_are_sent_to_avoid(self):
+        self.old_interview(self.user, "java", "What is the difference between == and equals()?")
+        self.old_interview(self.user, "python", "What is a decorator?")  # other track
+        other = User.objects.create_user(email="o@o.com", password="a-Strong-pass-123")
+        self.old_interview(other, "java", "Explain the JVM.")  # other user
+        with mock.patch("anthropic.Anthropic") as client_cls:
+            create = client_cls.return_value.messages.create
+            create.return_value = fake_response({"question": "What is a HashMap?", "code": "", "topic": "Maps", "difficulty": "medium"})
+            _, interview = self.start(role="java", style="theory")
+            system = create.call_args.kwargs["system"]
+            self.assertIn("Do NOT repeat", system)
+            self.assertIn("== and equals()", system)
+            self.assertNotIn("decorator", system)
+            self.assertNotIn("JVM", system)
+
+            # Questions from the CURRENT interview are not in the avoid list (they are in the history instead).
+            create.return_value = fake_response({
+                "score": 6, "good_points": "g", "missing_points": "m", "ideal_answer": "i",
+                "next_question": {"question": "Next?", "code": "", "topic": "T", "difficulty": "medium"},
+            })
+            self.answer(interview, "An answer")
+            self.assertNotIn("What is a HashMap?", create.call_args.kwargs["system"])
+
+    def test_no_avoid_list_for_first_interview(self):
+        with mock.patch("anthropic.Anthropic") as client_cls:
+            create = client_cls.return_value.messages.create
+            create.return_value = fake_response({"question": "Q?", "code": "", "topic": "T", "difficulty": "medium"})
+            self.start(role="java")
+            self.assertNotIn("Do NOT repeat", create.call_args.kwargs["system"])
+
+    def test_avoid_list_is_capped(self):
+        from . import ai
+        for i in range(30):
+            self.old_interview(self.user, "sql", f"Question number {i}")
+        interview = Interview(user=self.user, role="sql", level="fresher")
+        asked = ai.recent_questions(interview)
+        self.assertEqual(len(asked), ai.RECENT_QUESTIONS_LIMIT)
+        self.assertEqual(asked[0], "Question number 29")  # newest first
+
+
+@override_settings(FAKE_AI=True, DAILY_INTERVIEW_LIMIT=100)
+class FakeVarietyTests(Base):
+    def test_fake_mode_starts_on_a_new_topic_each_time(self):
+        topics = []
+        for _ in range(3):
+            _, interview = self.start(role="python", style="theory")
+            topics.append(interview.turns.get(number=1).topic)
+        self.assertEqual(len(set(topics)), 3)

@@ -255,7 +255,9 @@ def _question(interview, kind, topic_index, difficulty):
 
 
 def first_question(interview):
-    return _question(interview, interview.planned_kind(1), 0, "medium")
+    # Start each new interview on a different topic, so practice doesn't repeat.
+    earlier = interview.user.interviews.filter(role=interview.role).count() if interview.user_id else 0
+    return _question(interview, interview.planned_kind(1), earlier, "medium")
 
 
 def _score_answer(answer):
