@@ -103,6 +103,14 @@ class FakeFlowTests(Base):
         self.assertFalse(interview.turns.exclude(kind="concept").exists())
         self.assertFalse(interview.turns.exclude(code="").exists())
 
+    def test_new_tracks_have_their_own_code_questions(self):
+        expected = {"java": "System.out.println", "cpp": "printf", "javascript": "console.log"}
+        for role, snippet in expected.items():
+            _, interview = self.start(role=role, style="coding")
+            turn = interview.turns.get()
+            self.assertEqual(turn.kind, "output")
+            self.assertIn(snippet, turn.code)
+
     def test_hr_is_always_theory(self):
         _, interview = self.start(role="hr", style="coding")
         self.answer(interview, LONG)
@@ -119,6 +127,7 @@ class FakeFlowTests(Base):
                 self.assertTrue(interview.is_completed, f"{role}/{style}")
                 self.assertEqual(interview.turns.count(), 10)
 
+    @override_settings(DAILY_INTERVIEW_LIMIT=100)
     def test_all_roles_start(self):
         for role, _ in Interview.Role.choices:
             response, interview = self.start(role=role)
